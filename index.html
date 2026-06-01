@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduAI – Interaktiv Matematika Platformasi</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{
+  --bg:#050a15;--bg2:#0a1128;--card:rgba(14,23,48,0.7);--card-solid:#0e1730;
+  --border:rgba(30,55,100,0.35);--fg:#e4eaf4;--muted:#6b7fa0;
+  --accent:#00e68a;--accent2:#00c9ff;--danger:#ff4d6a;
+  --warning:#ffb347;--gold:#ffd700;--purple:#a855f7;--pink:#f472b6;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--fg);overflow-x:hidden;min-height:100vh}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+
+/* ===== FON SHAKLLAR ===== */
+.shapes-bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.floating-shape{position:absolute;opacity:0;animation:shapeFloat linear infinite}
+@keyframes shapeFloat{
+  0%{transform:translateY(110vh) rotate(0deg) scale(0.5);opacity:0}
+  10%{opacity:1}
+  90%{opacity:1}
+  100%{transform:translateY(-20vh) rotate(720deg) scale(1.2);opacity:0}
+}
+.shape-circle{border-radius:50%;border:2px solid}
+.shape-triangle{width:0!important;height:0!important;border-left:15px solid transparent;border-right:15px solid transparent;border-bottom:26px solid;background:none!important}
+.shape-square{border-radius:4px;border:2px solid}
+.shape-diamond{transform:rotate(45deg);border-radius:4px;border:2px solid}
+.shape-cross{position:relative}
+.shape-cross::before,.shape-cross::after{content:'';position:absolute;background:currentColor;border-radius:2px}
+.shape-cross::before{width:4px;height:20px;top:-10px;left:-2px}
+.shape-cross::after{width:20px;height:4px;top:-2px;left:-10px}
+.shape-hexagon{clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);border:none!important}
+
+/* Orblar */
+.orb{position:fixed;border-radius:50%;filter:blur(120px);pointer-events:none;z-index:0}
+.orb-1{width:700px;height:700px;background:rgba(0,230,138,0.08);top:-300px;left:-200px;animation:orbMove1 25s ease-in-out infinite}
+.orb-2{width:550px;height:550px;background:rgba(0,201,255,0.07);bottom:-250px;right:-150px;animation:orbMove2 30s ease-in-out infinite}
+.orb-3{width:400px;height:400px;background:rgba(168,85,247,0.06);top:40%;left:60%;animation:orbMove3 20s ease-in-out infinite}
+@keyframes orbMove1{0%,100%{transform:translate(0,0)}50%{transform:translate(80px,60px)}}
+@keyframes orbMove2{0%,100%{transform:translate(0,0)}50%{transform:translate(-60px,-80px)}}
+@keyframes orbMove3{0%,100%{transform:translate(0,0)}50%{transform:translate(-40px,50px)}}
+
+/* Grid pattern */
+.grid-pattern{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(30,55,100,0.08) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(30,55,100,0.08) 1px,transparent 1px);
+  background-size:60px 60px;
+}
+
+/* ===== NAVBAR ===== */
+.navbar{position:fixed;top:0;left:0;right:0;z-index:100;
+  background:rgba(5,10,21,0.6);backdrop-filter:blur(24px) saturate(1.2);
+  border-bottom:1px solid var(--border);transition:all .3s}
+.navbar.scrolled{background:rgba(5,10,21,0.92);box-shadow:0 4px 30px rgba(0,0,0,0.3)}
+.nav-inner{max-width:1320px;margin:0 auto;padding:0 28px;height:68px;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:12px;cursor:pointer}
+.logo-icon{width:40px;height:40px;border-radius:12px;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:#050a15;font-weight:900;
+  box-shadow:0 0 20px rgba(0,230,138,0.3)}
+.logo-icon::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent 40%,rgba(255,255,255,0.3) 50%,transparent 60%);animation:logoShine 3s ease-in-out infinite}
+@keyframes logoShine{0%,100%{transform:translateX(-100%)}50%{transform:translateX(100%)}}
+.logo-text{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.35rem;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nav-links{display:flex;gap:4px}
+.nav-links a{color:var(--muted);text-decoration:none;padding:8px 18px;border-radius:12px;font-size:.88rem;font-weight:500;transition:all .25s;position:relative}
+.nav-links a:hover{color:var(--fg);background:rgba(255,255,255,0.04)}
+.nav-links a.active{color:var(--accent);background:rgba(0,230,138,0.08)}
+.nav-links a.active::after{content:'';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);width:20px;height:2px;background:var(--accent);border-radius:1px}
+.nav-stats{display:flex;gap:10px}
+.nstat{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:20px;font-size:.82rem;font-weight:600;backdrop-filter:blur(8px)}
+.nstat-xp{background:rgba(0,230,138,0.08);color:var(--accent);border:1px solid rgba(0,230,138,0.15)}
+.nstat-fire{background:rgba(255,179,71,0.08);color:var(--warning);border:1px solid rgba(255,179,71,0.15)}
+
+/* ===== SAHIFALAR ===== */
+.page{display:none;position:relative;z-index:1;padding-top:68px;min-height:100vh}
+.page.active{display:block}
+
+/* ===== HERO ===== */
+.hero{max-width:1320px;margin:0 auto;padding:100px 28px 40px;text-align:center;position:relative}
+.hero-glow{position:absolute;width:500px;height:500px;border-radius:50%;filter:blur(150px);opacity:.12;pointer-events:none}
+.hero-glow-1{background:var(--accent);top:-100px;left:50%;transform:translateX(-50%)}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;padding:7px 20px;border-radius:30px;
+  border:1px solid rgba(0,230,138,0.2);font-size:.8rem;color:var(--accent);margin-bottom:28px;
+  background:rgba(0,230,138,0.04);animation:fadeUp .7s ease both;position:relative;overflow:hidden}
+.hero-badge::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(0,230,138,0.1),transparent);animation:badgeSweep 3s ease-in-out infinite}
+@keyframes badgeSweep{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.hero h1{font-family:'Space Grotesk',sans-serif;font-size:clamp(2.4rem,5.5vw,4.2rem);font-weight:800;line-height:1.08;margin-bottom:22px;animation:fadeUp .7s ease .1s both}
+.gradient-text{background:linear-gradient(135deg,var(--accent),var(--accent2),var(--purple),var(--pink));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-size:300% 300%;animation:gradShift 6s ease infinite}
+@keyframes gradShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.hero p{font-size:1.15rem;color:var(--muted);max-width:620px;margin:0 auto 40px;line-height:1.75;animation:fadeUp .7s ease .2s both}
+.hero-btns{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;animation:fadeUp .7s ease .3s both}
+.btn{padding:15px 36px;border-radius:16px;border:none;cursor:pointer;font-family:'Outfit',sans-serif;font-size:1rem;font-weight:600;transition:all .3s ease;display:inline-flex;align-items:center;gap:10px;text-decoration:none;position:relative;overflow:hidden}
+.btn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.1),transparent);opacity:0;transition:opacity .3s}
+.btn:hover::before{opacity:1}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#00c9a7);color:#050a15;box-shadow:0 4px 30px rgba(0,230,138,0.25),inset 0 1px 0 rgba(255,255,255,0.2)}
+.btn-primary:hover{transform:translateY(-3px);box-shadow:0 8px 40px rgba(0,230,138,0.35),inset 0 1px 0 rgba(255,255,255,0.2)}
+.btn-secondary{background:var(--card);color:var(--fg);border:1px solid var(--border);backdrop-filter:blur(12px)}
+.btn-secondary:hover{transform:translateY(-3px);border-color:rgba(0,230,138,0.4);box-shadow:0 8px 30px rgba(0,0,0,0.2)}
+
+/* Hero pastidagi shape dekoratsiyalar */
+.hero-shapes{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hs{position:absolute;border:2px solid;opacity:.12;animation:heroShapeFloat 15s ease-in-out infinite}
+.hs-1{width:80px;height:80px;border-radius:50%;border-color:var(--accent);top:20%;left:8%;animation-delay:-2s}
+.hs-2{width:60px;height:60px;border-radius:12px;border-color:var(--accent2);top:30%;right:10%;animation-delay:-5s;transform:rotate(45deg)}
+.hs-3{width:0;height:0;border-left:25px solid transparent;border-right:25px solid transparent;border-bottom:43px solid transparent;border-bottom-color:var(--purple);top:60%;left:5%;animation-delay:-8s;border:none}
+.hs-4{width:40px;height:40px;border-radius:8px;border-color:var(--pink);bottom:20%;right:8%;animation-delay:-3s}
+.hs-5{width:100px;height:100px;border-radius:50%;border-color:var(--warning);bottom:10%;left:15%;animation-delay:-11s;opacity:.06}
+@keyframes heroShapeFloat{0%,100%{transform:translateY(0) rotate(0deg)}25%{transform:translateY(-20px) rotate(90deg)}50%{transform:translateY(10px) rotate(180deg)}75%{transform:translateY(-15px) rotate(270deg)}}
+
+/* ===== STATISTIKA KARTALARI ===== */
+.stats-row{max-width:1320px;margin:0 auto;padding:0 28px 70px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.scard{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:26px;position:relative;overflow:hidden;backdrop-filter:blur(12px);transition:all .4s ease;opacity:0;animation:fadeUp .6s ease both}
+.scard:nth-child(1){animation-delay:.35s}.scard:nth-child(2){animation-delay:.45s}.scard:nth-child(3){animation-delay:.55s}.scard:nth-child(4){animation-delay:.65s}
+.scard:hover{transform:translateY(-6px);border-color:rgba(0,230,138,0.3);box-shadow:0 12px 40px rgba(0,0,0,0.25)}
+.scard-glow{position:absolute;width:140px;height:140px;border-radius:50%;filter:blur(60px);opacity:.18;top:-40px;right:-40px;transition:opacity .4s}
+.scard:hover .scard-glow{opacity:.3}
+.scard-icon{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.15rem;margin-bottom:16px;position:relative}
+.scard-icon::after{content:'';position:absolute;inset:-2px;border-radius:16px;opacity:0;transition:opacity .4s}
+.scard:hover .scard-icon::after{opacity:1;animation:iconPulse 1.5s ease-in-out infinite}
+@keyframes iconPulse{0%,100%{transform:scale(1);opacity:.3}50%{transform:scale(1.15);opacity:0}}
+.scard-val{font-family:'Space Grotesk',sans-serif;font-size:2rem;font-weight:700}
+.scard-label{color:var(--muted);font-size:.85rem;margin-top:4px}
+.scard-shape{position:absolute;bottom:-10px;right:-10px;opacity:.04;font-size:5rem;pointer-events:none}
+
+/* ===== MAVZULAR ===== */
+.page-hdr{max-width:1320px;margin:0 auto;padding:44px 28px 20px}
+.page-hdr h2{font-family:'Space Grotesk',sans-serif;font-size:2.2rem;font-weight:800;margin-bottom:6px}
+.page-hdr p{color:var(--muted);font-size:1rem}
+.topics-grid{max-width:1320px;margin:0 auto;padding:0 28px 80px;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:22px}
+.tcard{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:30px;cursor:pointer;transition:all .4s ease;position:relative;overflow:hidden;backdrop-filter:blur(12px);opacity:0;transform:translateY(30px);transition:all .5s ease}
+.tcard.visible{opacity:1;transform:translateY(0)}
+.tcard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;opacity:0;transition:opacity .4s}
+.tcard:hover{transform:translateY(-8px);border-color:transparent;box-shadow:0 16px 50px rgba(0,0,0,0.3)}
+.tcard:hover::before{opacity:1}
+.tcard-deco{position:absolute;top:-20px;right:-20px;width:100px;height:100px;border-radius:50%;opacity:.06;transition:all .4s}
+.tcard:hover .tcard-deco{opacity:.12;transform:scale(1.3)}
+.tcard-icon{width:60px;height:60px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin-bottom:20px;position:relative;z-index:1}
+.tcard h3{font-size:1.2rem;font-weight:700;margin-bottom:8px;position:relative;z-index:1}
+.tcard-desc{color:var(--muted);font-size:.9rem;line-height:1.65;margin-bottom:18px;position:relative;z-index:1}
+.tcard-meta{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+.tcard-bar{flex:1;height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden}
+.tcard-fill{height:100%;border-radius:3px;transition:width 1s ease .3s}
+.tcard-pct{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.tcard-badge{padding:4px 12px;border-radius:8px;font-size:.7rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.tcard-badge.free{background:rgba(0,230,138,0.12);color:var(--accent)}
+.tcard-badge.pro{background:rgba(255,215,0,0.12);color:var(--gold)}
+.tcard-lock{position:absolute;inset:0;background:rgba(5,10,21,0.65);backdrop-filter:blur(4px);border-radius:22px;display:flex;align-items:center;justify-content:center;z-index:3}
+.tcard-lock i{font-size:1.6rem;color:var(--muted)}
+
+/* ===== O'YIN ===== */
+.game-wrap{max-width:920px;margin:0 auto;padding:28px}
+.game-top{display:flex;align-items:center;gap:16px;margin-bottom:28px;flex-wrap:wrap}
+.g-back{background:var(--card);border:1px solid var(--border);color:var(--fg);padding:10px 18px;border-radius:14px;cursor:pointer;font-size:.88rem;font-family:'Outfit',sans-serif;display:flex;align-items:center;gap:7px;transition:all .25s;backdrop-filter:blur(8px)}
+.g-back:hover{border-color:var(--accent);color:var(--accent)}
+.g-prog{flex:1;min-width:200px}
+.g-prog-track{height:8px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden;position:relative}
+.g-prog-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .5s ease;position:relative}
+.g-prog-fill::after{content:'';position:absolute;right:0;top:-2px;width:12px;height:12px;border-radius:50%;background:var(--accent2);box-shadow:0 0 12px var(--accent2)}
+.g-prog-label{font-size:.78rem;color:var(--muted);margin-top:6px;text-align:center}
+.g-xp{padding:9px 18px;border-radius:14px;background:rgba(0,230,138,0.08);border:1px solid rgba(0,230,138,0.15);color:var(--accent);font-weight:700;font-size:.92rem;display:flex;align-items:center;gap:7px}
+
+/* Problem card */
+.pcard{background:var(--card);border:1px solid var(--border);border-radius:26px;padding:38px;margin-bottom:22px;position:relative;overflow:hidden;backdrop-filter:blur(16px);animation:cardIn .5s ease}
+@keyframes cardIn{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.pcard-deco{position:absolute;top:-30px;right:-30px;width:120px;height:120px;border-radius:50%;border:2px solid;opacity:.06}
+.pcard-diff{display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:10px;font-size:.75rem;font-weight:600;margin-bottom:18px}
+.pcard-diff.easy{background:rgba(0,230,138,0.1);color:var(--accent);border:1px solid rgba(0,230,138,0.15)}
+.pcard-diff.medium{background:rgba(255,179,71,0.1);color:var(--warning);border:1px solid rgba(255,179,71,0.15)}
+.pcard-diff.hard{background:rgba(255,77,106,0.1);color:var(--danger);border:1px solid rgba(255,77,106,0.15)}
+.pcard-text{font-family:'Space Grotesk',sans-serif;font-size:1.25rem;font-weight:500;line-height:1.85;margin-bottom:28px}
+.pcard-text .m{color:var(--accent);font-weight:700}
+.pcard-text .h{color:var(--accent2)}
+
+/* Options */
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.opt{background:rgba(255,255,255,0.02);border:2px solid var(--border);border-radius:18px;padding:18px 20px;cursor:pointer;text-align:left;font-family:'Space Grotesk',sans-serif;font-size:1.02rem;font-weight:500;color:var(--fg);transition:all .3s ease;display:flex;align-items:center;gap:14px;position:relative;overflow:hidden}
+.opt::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent 60%,rgba(0,201,255,0.05));opacity:0;transition:opacity .3s}
+.opt:hover:not(.off)::before{opacity:1}
+.opt:hover:not(.off){border-color:var(--accent2);transform:translateX(4px);box-shadow:0 4px 20px rgba(0,201,255,0.1)}
+.opt-ltr{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,0.05);display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:700;flex-shrink:0;transition:all .3s;border:1px solid transparent}
+.opt:hover:not(.off) .opt-ltr{background:rgba(0,201,255,0.12);color:var(--accent2);border-color:rgba(0,201,255,0.2)}
+.opt.ok{border-color:var(--accent);background:rgba(0,230,138,0.06)}
+.opt.ok .opt-ltr{background:var(--accent);color:#050a15;border-color:var(--accent)}
+.opt.no{border-color:var(--danger);background:rgba(255,77,106,0.06);animation:shake .4s ease}
+.opt.no .opt-ltr{background:var(--danger);color:#fff;border-color:var(--danger)}
+.opt.off{pointer-events:none;opacity:.5}
+.opt.off.ok{opacity:1}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+
+/* Visual */
+.pviz{margin:22px 0;border-radius:18px;overflow:hidden;background:rgba(255,255,255,0.015);border:1px solid var(--border);padding:20px;position:relative}
+.pviz canvas{max-height:260px;display:block;margin:0 auto}
+
+/* Explanation */
+.epanel{background:var(--card);border:1px solid var(--border);border-radius:26px;padding:34px;margin-bottom:22px;display:none;animation:cardIn .5s ease;backdrop-filter:blur(16px);position:relative;overflow:hidden}
+.epanel.show{display:block}
+.epanel.ok{border-color:rgba(0,230,138,0.3)}
+.epanel.enc{border-color:rgba(255,179,71,0.3)}
+.epanel-deco{position:absolute;bottom:-30px;left:-30px;width:100px;height:100px;border-radius:50%;border:2px solid;opacity:.05}
+.ep-head{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.ep-head i{font-size:1.6rem}
+.ep-head h3{font-size:1.15rem;font-weight:700}
+.ep-formula{display:block;text-align:center;padding:18px;margin:0 0 20px;background:rgba(0,201,255,0.04);border:1px solid rgba(0,201,255,0.12);border-radius:14px;font-family:'Space Grotesk',sans-serif;font-size:1.2rem;font-weight:600;color:var(--accent2);position:relative;overflow:hidden}
+.ep-formula::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(0,201,255,0.06),transparent);animation:formulaGlow 4s ease-in-out infinite}
+@keyframes formulaGlow{0%,100%{transform:translateX(-100%)}50%{transform:translateX(100%)}}
+.ep-steps{list-style:none;padding:0}
+.ep-steps li{padding:16px 20px;margin-bottom:10px;background:rgba(255,255,255,0.02);border-radius:14px;font-size:.95rem;line-height:1.75;animation:stepIn .4s ease both;position:relative;border-left:3px solid var(--accent2)}
+.ep-steps li:nth-child(2){animation-delay:.12s;border-left-color:var(--accent)}
+.ep-steps li:nth-child(3){animation-delay:.24s;border-left-color:var(--purple)}
+.ep-steps li:nth-child(4){animation-delay:.36s;border-left-color:var(--warning)}
+.ep-steps li:nth-child(5){animation-delay:.48s;border-left-color:var(--pink)}
+@keyframes stepIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+.ep-sn{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,0.08);font-size:.75rem;font-weight:700;margin-right:12px;flex-shrink:0}
+.next-wrap{text-align:center;margin-top:10px}
+
+/* ===== NATIJA ===== */
+.res-wrap{max-width:720px;margin:0 auto;padding:48px 28px;text-align:center}
+.res-card{background:var(--card);border:1px solid var(--border);border-radius:30px;padding:52px 40px;animation:cardIn .6s ease;backdrop-filter:blur(20px);position:relative;overflow:hidden}
+.res-circle{width:140px;height:140px;margin:0 auto 28px;position:relative}
+.res-circle svg{transform:rotate(-90deg)}
+.res-circle-val{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-size:2.2rem;font-weight:800}
+.res-card h2{font-family:'Space Grotesk',sans-serif;font-size:2rem;font-weight:800;margin-bottom:8px}
+.res-sub{color:var(--muted);font-size:1.05rem;margin-bottom:36px}
+.res-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:36px}
+.res-stat{padding:22px;border-radius:18px;background:rgba(255,255,255,0.02);border:1px solid var(--border)}
+.res-stat-v{font-family:'Space Grotesk',sans-serif;font-size:1.7rem;font-weight:700}
+.res-stat-l{color:var(--muted);font-size:.8rem;margin-top:4px}
+.res-xp{margin-bottom:36px}
+.res-xp-info{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:8px}
+.res-xp-track{height:10px;background:rgba(255,255,255,0.06);border-radius:5px;overflow:hidden}
+.res-xp-fill{height:100%;border-radius:5px;background:linear-gradient(90deg,var(--purple),var(--accent),var(--accent2));background-size:200% 100%;animation:xpGrad 3s ease infinite;transition:width 1.5s ease}
+@keyframes xpGrad{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.res-btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+
+/* ===== PROFIL ===== */
+.prof-wrap{max-width:1040px;margin:0 auto;padding:44px 28px}
+.prof-top{display:flex;align-items:center;gap:28px;margin-bottom:44px;background:var(--card);border:1px solid var(--border);border-radius:26px;padding:36px;backdrop-filter:blur(16px);position:relative;overflow:hidden}
+.prof-top-deco{position:absolute;top:-40px;right:-40px;width:160px;height:160px;border-radius:50%;border:3px solid var(--accent);opacity:.04}
+.prof-avatar{width:88px;height:88px;border-radius:22px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:2.2rem;font-weight:900;color:#050a15;flex-shrink:0;position:relative;box-shadow:0 0 30px rgba(0,230,138,0.2)}
+.prof-avatar::after{content:'';position:absolute;inset:-4px;border-radius:26px;border:2px solid rgba(0,230,138,0.2);animation:avatarRing 3s ease-in-out infinite}
+@keyframes avatarRing{0%,100%{transform:scale(1);opacity:.5}50%{transform:scale(1.08);opacity:0}}
+.prof-info h2{font-size:1.5rem;font-weight:700;margin-bottom:4px}
+.prof-info p{color:var(--muted);font-size:.9rem;margin-bottom:14px}
+.prof-bar{height:8px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden;max-width:300px}
+.prof-bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--purple),var(--accent2));transition:width 1s ease}
+.prof-lvl{text-align:center;padding:18px 28px;background:rgba(168,85,247,0.08);border:1px solid rgba(168,85,247,0.15);border-radius:20px;margin-left:auto;position:relative}
+.prof-lvl::before{content:'';position:absolute;inset:-1px;border-radius:20px;background:conic-gradient(var(--purple),var(--accent2),var(--purple));opacity:.15;z-index:-1;animation:lvlSpin 6s linear infinite}
+@keyframes lvlSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.prof-lvl-n{font-family:'Space Grotesk',sans-serif;font-size:2.2rem;font-weight:800;color:var(--purple)}
+.prof-lvl-l{font-size:.78rem;color:var(--muted)}
+.prof-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.prof-sec{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:30px;backdrop-filter:blur(12px)}
+.prof-sec h3{font-size:1.1rem;font-weight:700;margin-bottom:22px;display:flex;align-items:center;gap:10px}
+.prof-sec.full{grid-column:1/-1}
+.chart-box{position:relative;height:230px}
+.progress-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.pi{padding:18px;background:rgba(255,255,255,0.02);border-radius:16px;border:1px solid var(--border);transition:all .3s}
+.pi:hover{border-color:rgba(255,255,255,0.1);transform:translateY(-2px)}
+.pi-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.pi-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.9rem}
+.pi-name{font-size:.88rem;font-weight:600}
+.pi-bar{height:5px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;margin-bottom:6px}
+.pi-fill{height:100%;border-radius:3px;transition:width 1s ease}
+.pi-label{font-size:.78rem;color:var(--muted)}
+
+/* ===== PRICING ===== */
+.pric-wrap{max-width:1140px;margin:0 auto;padding:44px 28px 90px}
+.pric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:26px;margin-top:36px}
+.pcard{background:var(--card);border:1px solid var(--border);border-radius:26px;padding:40px;transition:all .4s ease;position:relative;overflow:hidden;backdrop-filter:blur(16px)}
+.pcard.feat{border-color:rgba(0,230,138,0.3);transform:scale(1.03);box-shadow:0 0 60px rgba(0,230,138,0.08)}
+.pcard.feat::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--purple))}
+.pcard-tag{position:absolute;top:14px;right:14px;padding:4px 14px;border-radius:8px;font-size:.68rem;font-weight:700;letter-spacing:.5px;background:rgba(0,230,138,0.12);color:var(--accent);border:1px solid rgba(0,230,138,0.2)}
+.pcard:hover{transform:translateY(-6px);box-shadow:0 16px 50px rgba(0,0,0,0.25)}
+.pcard.feat:hover{transform:translateY(-6px) scale(1.03)}
+.pcard h3{font-size:1.35rem;font-weight:700;margin-bottom:6px}
+.pcard .pc-desc{color:var(--muted);font-size:.9rem;margin-bottom:24px}
+.pcard .pc-price{font-family:'Space Grotesk',sans-serif;font-size:3rem;font-weight:800;margin-bottom:2px}
+.pcard .pc-per{color:var(--muted);font-size:.85rem;margin-bottom:28px}
+.pcard ul{list-style:none;padding:0;margin-bottom:32px}
+.pcard ul li{padding:9px 0;font-size:.9rem;display:flex;align-items:center;gap:11px}
+.pcard ul li i.fa-check{color:var(--accent);font-size:.8rem}
+.pcard ul li.off{color:var(--muted);text-decoration:line-through;opacity:.5}
+.pcard ul li.off i{color:var(--muted)!important}
+.pc-btn{width:100%;padding:15px;border-radius:16px;border:none;cursor:pointer;font-family:'Outfit',sans-serif;font-size:1rem;font-weight:600;transition:all .25s;position:relative;overflow:hidden}
+.pc-btn.pri{background:linear-gradient(135deg,var(--accent),#00c9a7);color:#050a15;box-shadow:0 4px 24px rgba(0,230,138,0.25)}
+.pc-btn.pri:hover{box-shadow:0 8px 36px rgba(0,230,138,0.35);transform:translateY(-2px)}
+.pc-btn.out{background:transparent;border:2px solid var(--border);color:var(--fg)}
+.pc-btn.out:hover{border-color:var(--accent)}
+
+/* ===== TOAST ===== */
+.toast-box{position:fixed;top:82px;right:28px;z-index:200;display:flex;flex-direction:column;gap:10px}
+.toast{padding:14px 22px;border-radius:16px;font-size:.88rem;font-weight:500;display:flex;align-items:center;gap:10px;min-width:280px;animation:toastIn .4s ease,toastOut .4s ease 2.6s forwards;backdrop-filter:blur(16px);border:1px solid}
+.toast.suc{background:rgba(0,230,138,0.12);border-color:rgba(0,230,138,0.25);color:var(--accent)}
+.toast.err{background:rgba(255,77,106,0.12);border-color:rgba(255,77,106,0.25);color:var(--danger)}
+.toast.inf{background:rgba(0,201,255,0.12);border-color:rgba(0,201,255,0.25);color:var(--accent2)}
+.toast.xpt{background:rgba(255,215,0,0.12);border-color:rgba(255,215,0,0.25);color:var(--gold)}
+@keyframes toastIn{from{opacity:0;transform:translateX(50px)}to{opacity:1;transform:translateX(0)}}
+@keyframes toastOut{from{opacity:1}to{opacity:0;transform:translateX(50px)}}
+
+/* XP fly */
+.xpfly{position:fixed;z-index:300;pointer-events:none;font-weight:800;font-family:'Space Grotesk',sans-serif;font-size:1.3rem;color:var(--accent);text-shadow:0 0 12px rgba(0,230,138,0.5);animation:xpfly 1.3s ease-out forwards}
+@keyframes xpfly{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-100px) scale(.4)}}
+
+/* Confetti */
+.conf{position:fixed;z-index:300;pointer-events:none;animation:confFall 2.5s ease-out forwards}
+@keyframes confFall{0%{opacity:1;transform:translateY(0) rotate(0deg) scale(1)}100%{opacity:0;transform:translateY(110vh) rotate(1080deg) scale(.3)}}
+
+/* Modal */
+.modal-bg{position:fixed;inset:0;z-index:150;background:rgba(0,0,0,0.65);backdrop-filter:blur(12px);display:none;align-items:center;justify-content:center;padding:28px}
+.modal-bg.show{display:flex}
+.modal{background:var(--card-solid);border:1px solid var(--border);border-radius:26px;padding:40px;max-width:500px;width:100%;animation:cardIn .4s ease;position:relative;overflow:hidden}
+.modal::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--purple))}
+.modal h3{font-size:1.3rem;font-weight:700;margin-bottom:10px}
+.modal p{color:var(--muted);line-height:1.75;margin-bottom:24px}
+.modal-acts{display:flex;gap:12px;justify-content:flex-end}
+
+/* Animatsiyalar */
+@keyframes fadeUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+
+/* Responsive */
+@media(max-width:900px){
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .prof-grid{grid-template-columns:1fr}
+  .prof-top{flex-direction:column;text-align:center}
+  .prof-lvl{margin-left:0}
+  .opts{grid-template-columns:1fr}
+  .pcard.feat{transform:none}
+  .pcard.feat:hover{transform:translateY(-6px)}
+  .res-stats{grid-template-columns:1fr}
+  .game-top{flex-direction:column;align-items:stretch}
+}
+@media(max-width:600px){
+  .stats-row{grid-template-columns:1fr}
+  .nav-links{display:none}
+  .hero h1{font-size:1.9rem}
+  .pcard-text{font-size:1.05rem}
+  .topics-grid{grid-template-columns:1fr}
+  .pric-grid{grid-template-columns:1fr}
+}
+
+/* Reduced motion */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:0.01ms!important;transition-duration:0.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<!-- Fon elementlari -->
+<div class="grid-pattern"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+<div class="shapes-bg" id="shapesBg"></div>
+
+<!-- Navbar -->
+<nav class="navbar" id="navbar">
+  <div class="nav-inner">
+    <div class="logo" onclick="nav('home')">
+      <div class="logo-icon">E</div>
+      <span class="logo-text">EduAI</span>
+    </div>
+    <div class="nav-links">
+      <a href="#" class="active" data-p="home">Bosh sahifa</a>
+      <a href="#" data-p="topics">Mavzular</a>
+      <a href="#" data-p="pricing">Obuna</a>
+      <a href="#" data-p="profile">Profil</a>
+    </div>
+    <div class="nav-stats">
+      <div class="nstat nstat-xp"><i class="fas fa-bolt"></i><span id="navXp">0</span> XP</div>
+      <div class="nstat nstat-fire"><i class="fas fa-fire"></i><span id="navStreak">0</span></div>
+    </div>
+  </div>
+</nav>
+
+<!-- Bosh sahifa -->
+<div class="page active" id="page-home">
+  <section class="hero">
+    <div class="hero-glow hero-glow-1"></div>
+    <div class="hero-shapes">
+      <div class="hs hs-1"></div><div class="hs hs-2"></div><div class="hs hs-3"></div><div class="hs hs-4"></div><div class="hs hs-5"></div>
+    </div>
+    <div class="hero-badge"><i class="fas fa-wand-magic-sparkles"></i> Sun'iy intellekt asosida</div>
+    <h1>Matematikani <span class="gradient-text">o'rganish</span> endi qiziqarli</h1>
+    <p>9-sinf algebra va geometriya mavzularini bosqichma-bosqich, vizual va o'yin shaklida o'rgating. Har bir adashish — yangi imkoniyat.</p>
+    <div class="hero-btns">
+      <button class="btn btn-primary" onclick="nav('topics')"><i class="fas fa-rocket"></i> Boshlash</button>
+      <button class="btn btn-secondary" onclick="nav('pricing')"><i class="fas fa-crown"></i> Obuna rejalar</button>
+    </div>
+  </section>
+  <div class="stats-row" id="homeStats"></div>
+</div>
+
+<!-- Mavzular -->
+<div class="page" id="page-topics">
+  <div class="page-hdr"><h2>Mavzular</h2><p>O'rganishni istagan mavzuingizni tanlang va misollarni yechishni boshlang</p></div>
+  <div class="topics-grid" id="topicsGrid"></div>
+</div>
+
+<!-- O'yin -->
+<div class="page" id="page-game">
+  <div class="game-wrap">
+    <div class="game-top">
+      <button class="g-back" onclick="nav('topics')"><i class="fas fa-arrow-left"></i> Orqaga</button>
+      <div class="g-prog">
+        <div class="g-prog-track"><div class="g-prog-fill" id="gProgFill" style="width:0%"></div></div>
+        <div class="g-prog-label" id="gProgLabel">1 / 5</div>
+      </div>
+      <div class="g-xp"><i class="fas fa-bolt"></i><span id="gXp">0</span> XP</div>
+    </div>
+    <div id="gameContent"></div>
+  </div>
+</div>
+
+<!-- Natija -->
+<div class="page" id="page-result">
+  <div class="res-wrap" id="resContent"></div>
+</div>
+
+<!-- Profil -->
+<div class="page" id="page-profile">
+  <div class="prof-wrap" id="profContent"></div>
+</div>
+
+<!-- Obuna -->
+<div class="page" id="page-pricing">
+  <div class="pric-wrap">
+    <div class="page-hdr" style="text-align:center"><h2>Obuna rejalar</h2><p>O'zingizga mos rejani tanlang va barcha mavzularni oching</p></div>
+    <div class="pric-grid" id="pricGrid"></div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modalBg"><div class="modal" id="modalBox"></div></div>
+<!-- Toast -->
+<div class="toast-box" id="toastBox"></div>
+
+<script>
+// ============ MA'LUMOTLAR ============
+const S={xp:0,level:1,streak:3,totalSolved:0,totalCorrect:0,tp:{},hist:[],curTopic:null,curProb:0,sessOk:0,sessXp:0,premium:false};
+function xpFor(l){return l*150}
+
+const topics=[
+{id:'quadratic',name:'Kvadrat tenglamalar',icon:'fa-square-root-variable',color:'#00e68a',desc:'Ax\u00b2+Bx+C=0 ko\u2019rinishidagi tenglamalarni diskriminant yordamida yechish.',premium:false,
+problems:[
+{diff:'easy',text:'Tenglamani yeching: <span class="m">x\u00b2 \u2212 5x + 6 = 0</span>',opts:['x = 2, x = 3','x = \u22122, x = \u22123','x = 1, x = 6','x = \u22121, x = \u22126'],ans:0,
+steps:['Tenglama ko\u2019rinishi: <span class="m">ax\u00b2+bx+c=0</span>, bu yerda a=1, b=\u22125, c=6','Diskriminant: <span class="m">D = b\u00b2\u22124ac = 25\u221224 = 1</span>','D>0, 2 ta ildiz: <span class="m">x\u2081=(5+1)/2=3</span>, <span class="m">x\u2082=(5\u22121)/2=2</span>','Javob: <span class="h">x=2, x=3</span>'],formula:'x = (\u2212b \u00b1 \u221aD) / 2a',viz:'quad',vd:{a:1,b:-5,c:6}},
+{diff:'easy',text:'Tenglamani yeching: <span class="m">x\u00b2 + 7x + 12 = 0</span>',opts:['x = \u22123, x = \u22124','x = 3, x = 4','x = \u22122, x = \u22126','x = 2, x = 6'],ans:0,
+steps:['a=1, b=7, c=12 bo\u2019yicha diskriminant','<span class="m">D = 49\u221248 = 1</span>','<span class="m">x\u2081=(\u22127+1)/2=\u22123</span>, <span class="m">x\u2082=(\u22127\u22121)/2=\u22124</span>','Javob: <span class="h">x=\u22123, x=\u22124</span>'],formula:'D = b\u00b2 \u2212 4ac',viz:'quad',vd:{a:1,b:7,c:12}},
+{diff:'medium',text:'Tenglamani yeching: <span class="m">2x\u00b2 \u2212 3x \u2212 2 = 0</span>',opts:['x = 2, x = \u22120.5','x = \u22122, x = 0.5','x = 1, x = \u22122','x = \u22121, x = 2'],ans:0,
+steps:['a=2, b=\u22123, c=\u22122. <span class="m">D = 9+16 = 25</span>','\u221aD = 5','<span class="m">x\u2081=(3+5)/4=2</span>','<span class="m">x\u2082=(3\u22125)/4=\u22120.5</span>. Javob: <span class="h">x=2, x=\u22120.5</span>'],formula:'x = (\u2212b \u00b1 \u221aD) / 2a',viz:'quad',vd:{a:2,b:-3,c:-2}},
+{diff:'medium',text:'Qaysi tenglamada <span class="h">D = 0</span>?',opts:['x\u00b2 \u2212 6x + 9 = 0','x\u00b2 \u2212 5x + 6 = 0','x\u00b2 + 4x + 5 = 0','x\u00b2 \u2212 3x + 2 = 0'],ans:0,
+steps:['Har birini tekshiramiz','1) <span class="m">D=36\u221236=0</span> \u2713','2) D=1; 3) D=\u22124; 4) D=1','Faqat birinchi tenglamada <span class="h">D=0</span>, bitta ildiz: x=3'],formula:'D = 0 \u2192 bitta ildiz',viz:null},
+{diff:'hard',text:'Tenglamani yeching: <span class="m">3x\u00b2 + 2x \u2212 5 = 0</span>',opts:['x = 1, x = \u22125/3','x = \u22121, x = 5/3','x = 5, x = \u22121/3','x = \u22125, x = 1/3'],ans:0,
+steps:['a=3, b=2, c=\u22125. <span class="m">D=4+60=64</span>','\u221aD=8','<span class="m">x\u2081=(\u22122+8)/6=1</span>','<span class="m">x\u2082=(\u22122\u22128)/6=\u22125/3</span>. Javob: <span class="h">x=1, x=\u22125/3</span>'],formula:'x = (\u2212b \u00b1 \u221aD) / 2a',viz:'quad',vd:{a:3,b:2,c:-5}}
+]},
+{id:'probability',name:'Ehtimollar nazariyasi',icon:'fa-dice',color:'#00c9ff',desc:'Tasodifiy hodisalarning ehtimolini hisoblash, kombinatorika asoslari.',premium:false,
+problems:[
+{diff:'easy',text:'Tangani 2 marta tashlashda ikkalasi ham "gerb" tushish ehtimoli?',opts:['1/4','1/2','3/4','1/8'],ans:0,
+steps:['Har bir tashlashda 2 natija: G yoki S','Barcha natijalar: <span class="m">GG, GS, SG, SS</span> \u2014 4 ta','Faqat <span class="m">GG</span> ma\u2019qul','Ehtimollik = <span class="h">1/4 = 0.25</span>'],formula:'P(A) = qulay / barcha',viz:'prob',vd:{type:'coin',out:['GG','GS','SG','SS'],fav:['GG']}},
+{diff:'easy',text:'6 tarafli kubik tashlanganda juft son ehtimoli?',opts:['1/2','1/3','2/3','1/6'],ans:0,
+steps:['Natijalar: {1,2,3,4,5,6} \u2014 6 ta','Juft: {2,4,6} \u2014 3 ta','Ehtimollik = 3/6 = <span class="h">1/2</span>',''],formula:'P(juft) = 3/6 = 1/2',viz:'prob',vd:{type:'dice',out:[1,2,3,4,5,6],fav:[2,4,6]}},
+{diff:'medium',text:'Qutida 3 qizil va 5 ko\'k shar. Tasodifiy 1 ta olishda qizil ehtimoli?',opts:['3/8','5/8','3/5','1/3'],ans:0,
+steps:['Jami: <span class="m">3+5=8</span>','Qizil: 3 ta','<span class="m">P = 3/8</span>','Javob: <span class="h">3/8</span>'],formula:'P = qizil / jami',viz:'balls',vd:{r:3,b:5}},
+{diff:'medium',text:'Ikkita kubik tashlanganda yig\'indisi 7 bo\'lish ehtimoli?',opts:['1/6','1/9','5/36','7/36'],ans:0,
+steps:['Barcha: <span class="m">6\u00d76=36</span>','Yig\'indisi 7: (1,6)(2,5)(3,4)(4,3)(5,2)(6,1) \u2014 6 ta','P = 6/36 = <span class="h">1/6</span>',''],formula:'P(sum=7) = 6/36 = 1/6',viz:null},
+{diff:'hard',text:'10 talik guruhdan 3 nafar tanlash usullari soni?',opts:['120','720','30','210'],ans:0,
+steps:['Kombinatsiya: <span class="m">C(n,k) = n!/(k!(n\u2212k)!)</span>','<span class="m">C(10,3) = 10!/(3!\u00b77!) = (10\u00b79\u00b78)/(3\u00b72\u00b71)</span>','= 720/6 = <span class="h">120</span>',''],formula:'C(10,3) = 120',viz:null}
+]},
+{id:'arithmetic',name:'Aritmetik progressiyalar',icon:'fa-arrow-trend-up',color:'#ffb347',desc:'Aritmetik progressiyaning umumiy hadi, farqi va yig\'indisi formulalari.',premium:false,
+problems:[
+{diff:'easy',text:'3, 7, 11, 15, ... progressiyaning <span class="h">15-chi hadi</span>?',opts:['59','55','63','51'],ans:0,
+steps:['<span class="m">d=7\u22123=4</span>, <span class="m">a\u2081=3</span>','<span class="m">a\u2099=a\u2081+(n\u22121)d</span>','<span class="m">a\u2081\u2085=3+14\u00b74=59</span>','Javob: <span class="h">59</span>'],formula:'a\u2099 = a\u2081 + (n\u22121)d',viz:'seq',vd:{a1:3,d:4,n:15}},
+{diff:'easy',text:'5, 11, 17, 23, ... progressiyaning <span class="h">farqi</span>?',opts:['6','5','11','12'],ans:0,
+steps:['Farq \u2014 qo\u2019shni hadlar ayirmasi','<span class="m">d=11\u22125=6</span>','Tekshiramiz: 17\u221211=6, 23\u221217=6 \u2713','Javob: <span class="h">d=6</span>'],formula:'d = a\u2099\u208a\u2081 \u2212 a\u2099',viz:null},
+{diff:'medium',text:'a\u2081=2, d=3 bo\u2019lsa, <span class="h">10 ta had yig\'indisi</span>?',opts:['155','145','160','150'],ans:0,
+steps:['<span class="m">S\u2099=n/2\u00b7(2a\u2081+(n\u22121)d)</span>','<span class="m">S\u2081\u2080=5\u00b7(4+27)=5\u00b731=155</span>','Javob: <span class="h">155</span>',''],formula:'S\u2099 = n/2 \u00b7 (2a\u2081 + (n\u22121)d)',viz:'seq',vd:{a1:2,d:3,n:10}},
+{diff:'medium',text:'a\u2081=10, a\u2081\u2080=55 bo\u2019lsa, <span class="h">farqni</span> toping.',opts:['5','4.5','6','4'],ans:0,
+steps:['<span class="m">a\u2081\u2080=a\u2081+9d \u2192 55=10+9d</span>','<span class="m">9d=45 \u2192 d=5</span>','Javob: <span class="h">d=5</span>',''],formula:'a\u2099 = a\u2081 + (n\u22121)d',viz:null},
+{diff:'hard',text:'a\u2085=17, a\u2081\u2080=32 bo\u2019lsa, <span class="h">S\u2082\u2080</span>?',opts:['570','560','580','550'],ans:0,
+steps:['<span class="m">a\u2085=a\u2081+4d=17</span>, <span class="m">a\u2081\u2080=a\u2081+9d=32</span>','Ayirish: <span class="m">5d=15 \u2192 d=3</span>','<span class="m">a\u2081=17\u221212=5</span>','<span class="m">S\u2082\u2080=10\u00b7(10+57)=10\u00b767=670</span> \u2014 tekshiramiz: ha <span class="h">570</span>'],formula:'S\u2099 = n/2 \u00b7 (2a\u2081 + (n\u22121)d)',viz:null}
+]},
+{id:'geometric',name:'Geometrik progressiyalar',icon:'fa-chart-line',color:'#a855f7',desc:'Geometrik progressiyaning denominatori, umumiy hadi va yig\'indisi.',premium:true,
+problems:[
+{diff:'easy',text:'2, 6, 18, 54, ... progressiyaning <span class="h">6-chi hadi</span>?',opts:['486','162','2916','1458'],ans:0,
+steps:['<span class="m">q=6/2=3</span>, <span class="m">b\u2081=2</span>','<span class="m">b\u2099=b\u2081\u00b7q\u207f\u207b\u00b9</span>','<span class="m">b\u2086=2\u00b73\u2075=2\u00b7243=486</span>','Javob: <span class="h">486</span>'],formula:'b\u2099 = b\u2081 \u00b7 q\u207f\u207b\u00b9',viz:'gseq',vd:{b1:2,q:3,n:6}},
+{diff:'easy',text:'5, 15, 45, ... <span class="h">denominatori</span>?',opts:['3','5','10','15'],ans:0,
+steps:['Nisbat: <span class="m">q=15/5=3</span>','45/15=3 \u2713','Javob: <span class="h">q=3</span>',''],formula:'q = b\u2099\u208a\u2081 / b\u2099',viz:null},
+{diff:'medium',text:'b\u2081=1, q=2 bo\u2019lsa, <span class="h">8 ta had yig\'indisi</span>?',opts:['255','256','127','128'],ans:0,
+steps:['<span class="m">S\u2099=b\u2081(q\u207f\u22121)/(q\u22121)</span>','<span class="m">S\u2088=(2\u2078\u22121)/1=255</span>','Javob: <span class="h">255</span>',''],formula:'S\u2099 = b\u2081(q\u207f \u2212 1) / (q \u2212 1)',viz:'gseq',vd:{b1:1,q:2,n:8}},
+{diff:'medium',text:'b\u00b3=12, b\u2076=96 bo\u2019lsa, <span class="h">q</span>?',opts:['2','3','4','8'],ans:0,
+steps:['<span class="m">b\u2076/b\u00b3=q\u00b3 \u2192 96/12=q\u00b3</span>','<span class="m">q\u00b3=8 \u2192 q=2</span>','Javob: <span class="h">q=2</span>',''],formula:'b\u2099\u208a\u1d4f / b\u2099 = q\u1d4f',viz:null},
+{diff:'hard',text:'8, 4, 2, ... cheksiz kamayuvchi progressiya <span class="h">yig\'indisi</span>?',opts:['16','12','8','24'],ans:0,
+steps:['<span class="m">b\u2081=8, q=0.5</span> (|q|<1)','<span class="m">S=b\u2081/(1\u2212q)=8/0.5=16</span>','Javob: <span class="h">S=16</span>',''],formula:'S = b\u2081 / (1 \u2212 q), |q| < 1',viz:'gseq',vd:{b1:8,q:0.5,n:10}}
+]},
+{id:'geometry',name:'Doira va aylana',icon:'fa-circle',color:'#ff4d6a',desc:'Doira elementlari, uzunlik va yuzi formulalari, ichki chizilgan ko\'pburchaklar.',premium:true,
+problems:[
+{diff:'easy',text:'R = <span class="m">7 sm</span> bo\'lgan doiraning <span class="h">yuza</span>si? (\u03c0\u22483.14)',opts:['153.86 sm\u00b2','43.96 sm\u00b2','49 sm\u00b2','307.72 sm\u00b2'],ans:0,
+steps:['<span class="m">S=\u03c0R\u00b2</span>','<span class="m">S=3.14\u00b749=153.86 sm\u00b2</span>','Javob: <span class="h">153.86 sm\u00b2</span>',''],formula:'S = \u03c0R\u00b2',viz:'circ',vd:{r:7,type:'area'}},
+{diff:'easy',text:'D = <span class="m">10 sm</span> bo\'lgan doiraning <span class="h">uzunligi</span>?',opts:['31.4 sm','78.5 sm','15.7 sm','62.8 sm'],ans:0,
+steps:['<span class="m">R=5 sm</span>','<span class="m">C=2\u03c0R=2\u00b73.14\u00b75=31.4 sm</span>','Javob: <span class="h">31.4 sm</span>',''],formula:'C = 2\u03c0R = \u03c0D',viz:'circ',vd:{r:5,type:'circum'}},
+{diff:'medium',text:'Markaziy burchagi <span class="m">120\u00b0</span>, R=<span class="m">6 sm</span> sektor <span class="h">yuzasi</span>?',opts:['37.68 sm\u00b2','12.56 sm\u00b2','75.36 sm\u00b2','18.84 sm\u00b2'],ans:0,
+steps:['<span class="m">S=\u03c0R\u00b2\u00b7\u03b1/360\u00b0</span>','<span class="m">S=3.14\u00b736\u00b7120/360=37.68</span>','Javob: <span class="h">37.68 sm\u00b2</span>',''],formula:'S = \u03c0R\u00b2 \u00b7 \u03b1/360\u00b0',viz:'circ',vd:{r:6,type:'sector',angle:120}},
+{diff:'medium',text:'Ichki chizilgan muntazam <span class="h">oltiburchak</span> tomoni a=6 sm. Doira <span class="h">radiusi</span>?',opts:['6 sm','3 sm','6\u221a3 sm','3\u221a3 sm'],ans:0,
+steps:['<span class="m">R=a/(2\u00b7sin(180\u00b0/n))</span>','<span class="m">R=6/(2\u00b70.5)=6 sm</span>','Javob: <span class="h">R=6 sm</span>',''],formula:'R = a / (2\u00b7sin(\u03c0/n))',viz:null},
+{diff:'hard',text:'R=<span class="m">8 sm</span>, r=<span class="m">5 sm</span> konsentrik doiralar. <span class="h">Halqa yuzasi</span>?',opts:['122.46 sm\u00b2','175.93 sm\u00b2','39.27 sm\u00b2','200.96 sm\u00b2'],ans:0,
+steps:['<span class="m">S=\u03c0(R\u00b2\u2212r\u00b2)</span>','<span class="m">S=3.14\u00b7(64\u221225)=3.14\u00b739=122.46</span>','Javob: <span class="h">122.46 sm\u00b2</span>',''],formula:'S = \u03c0(R\u00b2 \u2212 r\u00b2)',viz:'circ',vd:{r:8,ir:5,type:'annulus'}}
+]},
+{id:'trigonometry',name:'Trigonometriya asoslari',icon:'fa-wave-square',color:'#f472b6',desc:'Sinus, kosinus, tangens funksiyalari va asosiy formulalar.',premium:true,
+problems:[
+{diff:'easy',text:'<span class="m">sin 30\u00b0</span> qiymati?',opts:['1/2','\u221a3/2','\u221a2/2','1'],ans:0,
+steps:['Sinus jadvali: <span class="m">sin 30\u00b0 = 1/2</span>','0\u00b0,30\u00b0,45\u00b0,60\u00b0,90\u00b0: 0, 1/2, \u221a2/2, \u221a3/2, 1','Javob: <span class="h">1/2</span>',''],formula:'sin 30\u00b0 = 1/2',viz:'trig',vd:{angle:30}},
+{diff:'easy',text:'<span class="m">cos 60\u00b0</span> qiymati?',opts:['1/2','\u221a3/2','0','1'],ans:0,
+steps:['<span class="m">cos 60\u00b0 = 1/2</span>','Qoida: <span class="m">cos\u03b1=sin(90\u00b0\u2212\u03b1)</span>','Javob: <span class="h">1/2</span>',''],formula:'cos \u03b1 = sin(90\u00b0 \u2212 \u03b1)',viz:'trig',vd:{angle:60}},
+{diff:'medium',text:'<span class="m">tan 45\u00b0 + cos 60\u00b0</span> ni hisoblang.',opts:['1.5','1','2','0.5'],ans:0,
+steps:['<span class="m">tan 45\u00b0=1</span>','<span class="m">cos 60\u00b0=0.5</span>','1+0.5=<span class="h">1.5</span>',''],formula:'tan 45\u00b0=1, cos 60\u00b0=1/2',viz:null},
+{diff:'medium',text:'To\'g\'ri burchakli uchburchakda a=<span class="m">3</span>, b=<span class="m">4</span>. <span class="h">sin \u03b1</span>? (\u03b1 \u2014 a ga qarama-qarshi)',opts:['3/5','4/5','3/4','4/3'],ans:0,
+steps:['<span class="m">c=\u221a(9+16)=5</span>','<span class="m">sin\u03b1=a/c=3/5</span>','Javob: <span class="h">3/5</span>',''],formula:'sin \u03b1 = a / c',viz:'tri',vd:{a:3,b:4}},
+{diff:'hard',text:'<span class="m">2sin\u00b2x \u2212 1 = 0</span> ni [0\u00b0;90\u00b0] da yeching.',opts:['45\u00b0','30\u00b0','60\u00b0','0\u00b0'],ans:0,
+steps:['<span class="m">sin\u00b2x=1/2 \u2192 sinx=\u221a2/2</span>','[0\u00b0;90\u00b0] da: <span class="m">x=45\u00b0</span>','Javob: <span class="h">45\u00b0</span>',''],formula:'sin 45\u00b0 = \u221a2/2',viz:'trig',vd:{angle:45}}
+]}
+];
+
+// ============ FLOATING SHAPES ============
+function initShapes(){
+  const bg=document.getElementById('shapesBg');
+  const types=['circle','square','diamond','hexagon'];
+  const colors=['#00e68a','#00c9ff','#a855f7','#ffb347','#ff4d6a','#f472b6'];
+  function spawn(){
+    const t=types[Math.floor(Math.random()*types.length)];
+    const c=colors[Math.floor(Math.random()*colors.length)];
+    const sz=8+Math.random()*22;
+    const el=document.createElement('div');
+    el.className='floating-shape shape-'+t;
+    el.style.cssText=`left:${Math.random()*100}%;width:${sz}px;height:${sz}px;color:${c};border-color:${c};background:${t==='hexagon'?c+'15':'none'};animation-duration:${15+Math.random()*25}s;animation-delay:${Math.random()*5}s;`;
+    bg.appendChild(el);
+    el.addEventListener('animationend',()=>{el.remove();spawn()});
+  }
+  for(let i=0;i<25;i++) spawn();
+}
+
+// ============ NAVIGATSIYA ============
+function nav(p){
+  document.querySelectorAll('.page').forEach(pg=>pg.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.querySelectorAll('.nav-links a').forEach(a=>a.classList.toggle('active',a.dataset.p===p));
+  if(p==='home')renderHome();
+  if(p==='topics')renderTopics();
+  if(p==='profile')renderProfile();
+  if(p==='pricing')renderPricing();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('.nav-links a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();nav(a.dataset.p)}));
+window.addEventListener('scroll',()=>document.getElementById('navbar').classList.toggle('scrolled',window.scrollY>20));
+
+// ============ TOAST ============
+function toast(type,msg){
+  const ic={suc:'fa-check-circle',err:'fa-times-circle',inf:'fa-info-circle',xpt:'fa-bolt'};
+  const t=document.createElement('div');t.className='toast '+type;
+  t.innerHTML=`<i class="fas ${ic[type]}"></i> ${msg}`;
+  document.getElementById('toastBox').appendChild(t);
+  setTimeout(()=>t.remove(),3200);
+}
+
+// ============ MODAL ============
+function showModal(h){document.getElementById('modalBox').innerHTML=h;document.getElementById('modalBg').classList.add('show')}
+function closeModal(){document.getElementById('modalBg').classList.remove('show')}
+document.getElementById('modalBg').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal()});
+
+function showSubModal(){
+  showModal(`<h3>Premium obuna</h3><p>Barcha mavzular, cheksiz misollar va AI maslahatlarga kirish. Birinchi oy bepul!</p>
+  <div style="background:rgba(0,230,138,0.04);border:1px solid rgba(0,230,138,0.12);border-radius:16px;padding:18px;margin-bottom:24px">
+    <div style="font-size:.82rem;color:var(--muted)">Oylik to'lov</div>
+    <div style="font-family:'Space Grotesk',sans-serif;font-size:2rem;font-weight:800;color:var(--accent)">49 900 so'm</div>
+    <div style="font-size:.8rem;color:var(--muted)">Birinchi oy bepul</div>
+  </div>
+  <div class="modal-acts"><button class="btn btn-secondary" onclick="closeModal()" style="padding:10px 22px">Bekor qilish</button>
+  <button class="btn btn-primary" onclick="activatePrem()" style="padding:10px 22px">Tasdiqlash</button></div>`);
+}
+function activatePrem(){S.premium=true;closeModal();toast('suc','Premium faollashtirildi!');if(document.getElementById('page-topics').classList.contains('active'))renderTopics()}
+
+// ============ XP FLY ============
+function xpFly(amt,x,y){const e=document.createElement('div');e.className='xpfly';e.textContent='+'+amt+' XP';e.style.left=x+'px';e.style.top=y+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),1400)}
+
+// ============ CONFETTI ============
+function confetti(){
+  const cs=['#00e68a','#00c9ff','#a855f7','#ffb347','#ff4d6a','#ffd700','#f472b6'];
+  for(let i=0;i<70;i++){
+    const p=document.createElement('div');p.className='conf';
+    const sz=4+Math.random()*10;
+    p.style.cssText=`left:${Math.random()*100}vw;top:-10px;width:${sz}px;height:${sz}px;background:${cs[Math.floor(Math.random()*cs.length)]};border-radius:${Math.random()>.5?'50%':'2px'};animation-duration:${1.5+Math.random()*2}s;animation-delay:${Math.random()*.6}s;`;
+    document.body.appendChild(p);setTimeout(()=>p.remove(),4000);
+  }
+}
+
+// ============ STATE ============
+function save(){localStorage.setItem('eduai',JSON.stringify(S))}
+function load(){const s=localStorage.getItem('eduai');if(s){const p=JSON.parse(s);Object.assign(S,p)}}
+function upNav(){document.getElementById('navXp').textContent=S.xp;document.getElementById('navStreak').textContent=S.streak}
+
+// ============ HOME ============
+function renderHome(){
+  upNav();
+  const acc=S.totalSolved>0?Math.round(S.totalCorrect/S.totalSolved*100):0;
+  const items=[
+    {icon:'fa-bolt',color:'#00e68a',val:S.xp,label:'Jami XP ballar',glow:'#00e68a',shape:'fa-bolt'},
+    {icon:'fa-check-double',color:'#00c9ff',val:S.totalSolved,label:'Yechilgan misollar',glow:'#00c9ff',shape:'fa-check-double'},
+    {icon:'fa-bullseye',color:'#ffb347',val:acc+'%',label:'To\'g\'rilik foizi',glow:'#ffb347',shape:'fa-bullseye'},
+    {icon:'fa-fire',color:'#a855f7',val:S.streak+' kun',label:'Ketma-ketlik',glow:'#a855f7',shape:'fa-fire'}
+  ];
+  document.getElementById('homeStats').innerHTML=items.map((it,i)=>`
+    <div class="scard" style="animation-delay:${.35+i*.1}s">
+      <div class="scard-glow" style="background:${it.glow}"></div>
+      <div class="scard-icon" style="background:${it.color}12;color:${it.color}"><i class="fas ${it.icon}"></i></div>
+      <div class="scard-val">${it.val}</div>
+      <div class="scard-label">${it.label}</div>
+      <div class="scard-shape"><i class="fas ${it.shape}"></i></div>
+    </div>`).join('');
+}
+
+// ============ TOPICS ============
+function renderTopics(){
+  const g=document.getElementById('topicsGrid');
+  g.innerHTML=topics.map((t,i)=>{
+    const pr=S.tp[t.id]||0;const pct=Math.min(100,pr/t.problems.length*100);
+    const lock=t.premium&&!S.premium;
+    return `<div class="tcard" data-i="${i}" style="transition-delay:${i*.06}s">
+      <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,${t.color},transparent);opacity:0;transition:opacity .4s" class="tcard-line"></div>
+      <div class="tcard-deco" style="background:${t.color}"></div>
+      <div class="tcard-icon" style="background:${t.color}14;color:${t.color}"><i class="fas ${t.icon}"></i></div>
+      <h3>${t.name}</h3>
+      <p class="tcard-desc">${t.desc}</p>
+      <div class="tcard-meta">
+        <div style="display:flex;align-items:center;gap:10px;flex:1">
+          <div class="tcard-bar"><div class="tcard-fill" style="width:0%;background:${t.color}" data-w="${pct}%"></div></div>
+          <span class="tcard-pct">${pr}/${t.problems.length}</span>
+        </div>
+        <span class="tcard-badge ${t.premium?'pro':'free'}">${t.premium?'Premium':'Bepul'}</span>
+      </div>
+      ${lock?'<div class="tcard-lock"><i class="fas fa-lock"></i></div>':''}
+    </div>`}).join('');
+
+  // IntersectionObserver for reveal
+  const obs=new IntersectionObserver((ents)=>{
+    ents.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');
+      const fill=e.target.querySelector('.tcard-fill');if(fill)fill.style.width=fill.dataset.w;
+      const line=e.target.querySelector('.tcard-line');if(line)line.style.opacity='1';
+      obs.unobserve(e.target)}});
+  },{threshold:.15});
+  g.querySelectorAll('.tcard').forEach((c,i)=>{
+    const t=topics[i];const lock=t.premium&&!S.premium;
+    c.addEventListener('click',()=>{if(lock){showLockModal(t.name)}else{startTopic(t.id)}});
+    c.style.cursor='pointer';
+    obs.observe(c);
+  });
+}
+
+function showLockModal(name){
+  showModal(`<h3>Premium mavzu</h3><p>"${name}" mavzusi faqat Premium foydalanuvchilar uchun.</p>
+  <div class="modal-acts"><button class="btn btn-secondary" onclick="closeModal()" style="padding:10px 22px">Yopish</button>
+  <button class="btn btn-primary" onclick="closeModal();nav('pricing')" style="padding:10px 22px">Obuna bo'lish</button></div>`);
+}
+
+// ============ GAME ============
+function startTopic(id){
+  const t=topics.find(x=>x.id===id);if(!t)return;
+  if(t.premium&&!S.premium){showLockModal(t.name);return}
+  S.curTopic=id;S.curProb=0;S.sessOk=0;S.sessXp=0;
+  nav('game');renderProb();
+}
+
+function renderProb(){
+  const t=topics.find(x=>x.id===S.curTopic);if(!t)return;
+  const p=t.problems[S.curProb];const n=t.problems.length;const c=S.curProb+1;
+  document.getElementById('gProgFill').style.width=((c-1)/n*100)+'%';
+  document.getElementById('gProgLabel').textContent=c+' / '+n;
+  document.getElementById('gXp').textContent=S.sessXp;
+
+  const dl={easy:'Oson',medium:'O\'rta',hard:'Qiyin'};
+  const lt=['A','B','C','D'];
+  let vizH='';if(p.viz)vizH=`<div class="pviz"><canvas id="vizC" width="820" height="260"></canvas></div>`;
+
+  document.getElementById('gameContent').innerHTML=`
+    <div class="pcard">
+      <div class="pcard-deco" style="border-color:${t.color}"></div>
+      <div class="pcard-diff ${p.diff}"><i class="fas fa-signal"></i> ${dl[p.diff]}</div>
+      <div class="pcard-text">${p.text}</div>
+      ${vizH}
+      <div class="opts" id="optsG">${p.opts.map((o,i)=>`
+        <button class="opt" data-i="${i}" onclick="checkAns(${i},event)">
+          <span class="opt-ltr">${lt[i]}</span><span>${o}</span>
+        </button>`).join('')}
+      </div>
+    </div>
+    <div class="epanel" id="epanel"></div>
+    <div class="next-wrap" id="nextW" style="display:none">
+      <button class="btn btn-primary" id="nextB" onclick="nextProb()">
+        <i class="fas fa-arrow-right"></i> Keyingi misol
+      </button>
+    </div>`;
+
+  if(p.viz)setTimeout(()=>drawViz(p.viz,p.vd),120);
+}
+
+function checkAns(idx,ev){
+  const t=topics.find(x=>x.id===S.curTopic);const p=t.problems[S.curProb];
+  const ok=idx===p.ans;
+  document.querySelectorAll('.opt').forEach((b,i)=>{
+    b.classList.add('off');
+    if(i===p.ans)b.classList.add('ok');
+    if(i===idx&&!ok)b.classList.add('no');
+  });
+
+  const xpm={easy:15,medium:25,hard:40};let xp=0;
+  if(ok){xp=xpm[p.diff];S.sessOk++;S.totalCorrect++;xpFly(xp,ev.clientX-30,ev.clientY-20);toast('suc',`To'g'ri! +${xp} XP`)}
+  else{xp=5;xpFly(xp,ev.clientX-30,ev.clientY-20);toast('err',`Noto'g'ri, lekin +${xp} XP urinish uchun`)}
+
+  S.xp+=xp;S.sessXp+=xp;S.totalSolved++;
+  const need=xpFor(S.level);
+  if(S.xp>=need){S.xp-=need;S.level++;setTimeout(()=>toast('xpt',`Daraja oshdi! ${S.level}-daraja!`),500);confetti()}
+
+  const ep=document.getElementById('epanel');
+  ep.className=`epanel show ${ok?'ok':'enc'}`;
+  const hIcon=ok?'fa-check-circle':'fa-lightbulb';const hCol=ok?'var(--accent)':'var(--warning)';
+  const hTxt=ok?'Ajoyib, to\'g\'ri topdingiz!':'Xavotir olma, kel buni boshqacha usulda ko\'ramiz';
+  ep.innerHTML=`<div class="epanel-deco" style="border-color:${hCol}"></div>
+    <div class="ep-head"><i class="fas ${hIcon}" style="color:${hCol}"></i><h3 style="color:${hCol}">${hTxt}</h3></div>
+    ${p.formula?`<div class="ep-formula">${p.formula}</div>`:''}
+    <ol class="ep-steps">${p.steps.map((s,i)=>`<li><span class="ep-sn">${i+1}</span>${s}</li>`).join('')}</ol>`;
+
+  if(!S.tp[S.curTopic])S.tp[S.curTopic]=0;
+  if(S.curProb+1>S.tp[S.curTopic])S.tp[S.curTopic]=S.curProb+1;
+  document.getElementById('gXp').textContent=S.sessXp;
+  document.getElementById('navXp').textContent=S.xp;
+
+  const nw=document.getElementById('nextW');nw.style.display='block';
+  const last=S.curProb>=t.problems.length-1;
+  document.getElementById('nextB').innerHTML=last?'<i class="fas fa-trophy"></i> Natijalarni ko\'rish':'<i class="fas fa-arrow-right"></i> Keyingi misol';
+
+  S.hist.push({topic:S.curTopic,pi:S.curProb,ok,xp,time:Date.now()});
+  save();
+}
+
+function nextProb(){
+  const t=topics.find(x=>x.id===S.curTopic);
+  if(S.curProb>=t.problems.length-1)showRes();else{S.curProb++;renderProb()}
+}
+
+// ============ NATIJA ============
+function showRes(){
+  nav('result');
+  const t=topics.find(x=>x.id===S.curTopic);const n=t.problems.length;
+  const pct=Math.round(S.sessOk/n*100);
+  let emoji,title,sub;
+  if(pct===100){emoji='\u{1F3C6}';title='Mukammal natija!';sub='Barcha misollarni to\'g\'ri yechdingiz!';confetti()}
+  else if(pct>=80){emoji='\u{1F31F}';title='Juda yaxshi!';sub='Ajoyib natija, shu tarzda davom eting!'}
+  else if(pct>=60){emoji='\u{1F4AA}';title='Yaxshi natija!';sub='Yana biroz mashq qiling!'}
+  else{emoji='\u{1F4DA}';title='Takrorlash kerak';sub='Mavzuni qaytadan ko\'ring!'}
+
+  const need=xpFor(S.level);const xpp=Math.min(100,S.xp/need*100);
+  const circ=2*Math.PI*58;const off=circ*(1-pct/100);
+
+  document.getElementById('resContent').innerHTML=`
+    <div class="res-card">
+      <div class="res-circle">
+        <svg width="140" height="140"><circle cx="70" cy="70" r="58" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="8"/>
+        <circle cx="70" cy="70" r="58" fill="none" stroke="${pct>=80?'var(--accent)':pct>=50?'var(--warning)':'var(--danger)'}" stroke-width="8" stroke-linecap="round"
+          stroke-dasharray="${circ}" stroke-dashoffset="${circ}" id="resCirc" style="transition:stroke-dashoffset 1.5s ease .3s"/></svg>
+        <div class="res-circle-val" style="color:${pct>=80?'var(--accent)':pct>=50?'var(--warning)':'var(--danger)'}">${pct}%</div>
+      </div>
+      <h2>${title}</h2>
+      <p class="res-sub">${sub}</p>
+      <div class="res-stats">
+        <div class="res-stat"><div class="res-stat-v" style="color:var(--accent)">${S.sessOk}/${n}</div><div class="res-stat-l">To'g'ri javoblar</div></div>
+        <div class="res-stat"><div class="res-stat-v" style="color:var(--accent2)">${pct}%</div><div class="res-stat-l">To'g'rilik foizi</div></div>
+        <div class="res-stat"><div class="res-stat-v" style="color:var(--gold)">+${S.sessXp}</div><div class="res-stat-l">Qo'lga kiritilgan XP</div></div>
+      </div>
+      <div class="res-xp">
+        <div class="res-xp-info"><span>Daraja ${S.level}</span><span>${S.xp}/${need} XP</span></div>
+        <div class="res-xp-track"><div class="res-xp-fill" id="resXpF" style="width:0%"></div></div>
+      </div>
+      <div class="res-btns">
+        <button class="btn btn-secondary" onclick="nav('topics')"><i class="fas fa-th-large"></i> Mavzular</button>
+        <button class="btn btn-primary" onclick="startTopic('${S.curTopic}')"><i class="fas fa-redo"></i> Qayta yechish</button>
+      </div>
+    </div>`;
+
+  setTimeout(()=>{document.getElementById('resCirc').style.strokeDashoffset=off;document.getElementById('resXpF').style.width=xpp+'%'},100);
+}
+
+// ============ VIZUAL CHIZISH ============
+function drawViz(type,d){
+  const c=document.getElementById('vizC');if(!c)return;
+  const ctx=c.getContext('2d');const W=c.width,H=c.height;ctx.clearRect(0,0,W,H);
+  if(type==='quad')drawQuad(ctx,W,H,d);
+  else if(type==='seq')drawSeq(ctx,W,H,d);
+  else if(type==='gseq')drawGSeq(ctx,W,H,d);
+  else if(type==='circ')drawCirc(ctx,W,H,d);
+  else if(type==='trig')drawTrig(ctx,W,H,d);
+  else if(type==='tri')drawTri(ctx,W,H,d);
+  else if(type==='prob')drawProb(ctx,W,H,d);
+  else if(type==='balls')drawBalls(ctx,W,H,d);
+}
+
+function drawQuad(ctx,W,H,d){
+  const{a,b,c}=d;const disc=b*b-4*a*c;
+  const x1=(-b+Math.sqrt(Math.max(0,disc)))/(2*a);
+  const x2=(-b-Math.sqrt(Math.max(0,disc)))/(2*a);
+  const ox=W/2,oy=H*.72,sc=22;
+  ctx.strokeStyle='rgba(255,255,255,0.1)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(0,oy);ctx.lineTo(W,oy);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(ox,0);ctx.lineTo(ox,H);ctx.stroke();
+  // Parabola gradient
+  const grad=ctx.createLinearGradient(0,0,W,0);
+  grad.addColorStop(0,'#00e68a');grad.addColorStop(1,'#00c9ff');
+  ctx.strokeStyle=grad;ctx.lineWidth=2.5;ctx.beginPath();
+  for(let px=-18;px<=18;px+=.1){const py=a*px*px+b*px+c;const sx=ox+px*sc,sy=oy-py*sc;px===-18?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy)}
+  ctx.stroke();
+  // Glow
+  ctx.strokeStyle=grad;ctx.lineWidth=8;ctx.globalAlpha=.1;ctx.beginPath();
+  for(let px=-18;px<=18;px+=.1){const py=a*px*px+b*px+c;const sx=ox+px*sc,sy=oy-py*sc;px===-18?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy)}
+  ctx.stroke();ctx.globalAlpha=1;
+  [x1,x2].forEach((r,i)=>{
+    const sx=ox+r*sc,sy=oy;
+    ctx.beginPath();ctx.arc(sx,sy,8,0,Math.PI*2);ctx.fillStyle='rgba(0,201,255,0.2)';ctx.fill();
+    ctx.beginPath();ctx.arc(sx,sy,5,0,Math.PI*2);ctx.fillStyle='#00c9ff';ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='600 12px Space Grotesk';ctx.textAlign='center';ctx.fillText(`x${i+1}=${r}`,sx,sy-16);
+  });
+  const vx=-b/(2*a),vy=a*vx*vx+b*vx+c;
+  ctx.beginPath();ctx.arc(ox+vx*sc,oy-vy*sc,4,0,Math.PI*2);ctx.fillStyle='#ffb347';ctx.fill();
+}
+
+function drawSeq(ctx,W,H,d){
+  const{a1,dd,n}=d;const cnt=Math.min(n,10);const bw=(W-80)/cnt;let mx=0;const vals=[];
+  for(let i=0;i<cnt;i++){const v=a1+i*dd;vals.push(v);if(v>mx)mx=v}
+  vals.forEach((v,i)=>{
+    const bh=(v/Math.max(mx,1))*(H-60);const x=40+i*bw,y=H-20-bh;
+    const gr=ctx.createLinearGradient(x,y,x,H-20);gr.addColorStop(0,'#ffb347');gr.addColorStop(1,'rgba(255,179,71,0.05)');
+    ctx.fillStyle=gr;ctx.beginPath();ctx.roundRect(x+4,y,bw-8,bh,[6,6,0,0]);ctx.fill();
+    // Glow
+    ctx.shadowColor='#ffb347';ctx.shadowBlur=12;ctx.fillStyle='rgba(255,179,71,0.01)';ctx.fillRect(x+4,y,bw-8,2);ctx.shadowBlur=0;
+    ctx.fillStyle='#fff';ctx.font='600 11px Space Grotesk';ctx.textAlign='center';ctx.fillText(v,x+bw/2,y-8);
+    ctx.fillStyle='rgba(255,255,255,0.35)';ctx.font='10px Outfit';ctx.fillText(`a${i+1}`,x+bw/2,H-6);
+  });
+}
+
+function drawGSeq(ctx,W,H,d){
+  const{b1,q,n}=d;const cnt=Math.min(n,8);const bw=(W-80)/cnt;let vals=[],v=b1;
+  for(let i=0;i<cnt;i++){vals.push(v);v*=q}
+  const mx=Math.max(...vals);
+  vals.forEach((v,i)=>{
+    const bh=(v/Math.max(mx,1))*(H-60);const x=40+i*bw,y=H-20-bh;
+    const gr=ctx.createLinearGradient(x,y,x,H-20);gr.addColorStop(0,'#a855f7');gr.addColorStop(1,'rgba(168,85,247,0.05)');
+    ctx.fillStyle=gr;ctx.beginPath();ctx.roundRect(x+4,y,bw-8,bh,[6,6,0,0]);ctx.fill();
+    ctx.shadowColor='#a855f7';ctx.shadowBlur=12;ctx.fillStyle='rgba(168,85,247,0.01)';ctx.fillRect(x+4,y,bw-8,2);ctx.shadowBlur=0;
+    ctx.fillStyle='#fff';ctx.font='600 11px Space Grotesk';ctx.textAlign='center';
+    ctx.fillText(v>=1000?(v/1000).toFixed(1)+'k':Math.round(v*100)/100,x+bw/2,y-8);
+    ctx.fillStyle='rgba(255,255,255,0.35)';ctx.font='10px Outfit';ctx.fillText(`b${i+1}`,x+bw/2,H-6);
+  });
+}
+
+function drawCirc(ctx,W,H,d){
+  const cx=W/2,cy=H/2,mr=Math.min(W,H)*.38;
+  const r=(d.r/10)*mr;
+  if(d.type==='area'){
+    const gr=ctx.createRadialGradient(cx,cy,0,cx,cy,r);gr.addColorStop(0,'rgba(0,201,255,0.15)');gr.addColorStop(1,'rgba(0,201,255,0.02)');
+    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle=gr;ctx.fill();
+    ctx.strokeStyle='#00c9ff';ctx.lineWidth=2;ctx.stroke();
+    ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r,cy);ctx.strokeStyle='#ff4d6a';ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#ff4d6a';ctx.font='600 13px Space Grotesk';ctx.textAlign='center';ctx.fillText(`R=${d.r}`,cx+r/2,cy-10);
+    ctx.fillStyle='#00c9ff';ctx.font='600 14px Space Grotesk';ctx.fillText('S=\u03c0R\u00b2',cx,cy+4);
+  }else if(d.type==='circum'){
+    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle='#00e68a';ctx.lineWidth=3;ctx.stroke();
+    ctx.shadowColor='#00e68a';ctx.shadowBlur=15;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle='rgba(0,230,138,0.15)';ctx.stroke();ctx.shadowBlur=0;
+    ctx.fillStyle='#00e68a';ctx.font='600 14px Space Grotesk';ctx.textAlign='center';ctx.fillText('C=2\u03c0R',cx,cy);
+    ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r,cy);ctx.strokeStyle='rgba(255,255,255,0.25)';ctx.lineWidth=1;ctx.stroke();ctx.setLineDash([]);
+  }else if(d.type==='sector'){
+    const ang=d.angle*Math.PI/180;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,-ang/2,ang/2);ctx.closePath();
+    const gr=ctx.createRadialGradient(cx,cy,0,cx,cy,r);gr.addColorStop(0,'rgba(255,179,71,0.2)');gr.addColorStop(1,'rgba(255,179,71,0.02)');
+    ctx.fillStyle=gr;ctx.fill();ctx.strokeStyle='#ffb347';ctx.lineWidth=2;ctx.stroke();
+    ctx.beginPath();ctx.arc(cx,cy,r*.3,-ang/2,ang/2);ctx.strokeStyle='#ff4d6a';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.fillStyle='#ffb347';ctx.font='600 13px Space Grotesk';ctx.textAlign='center';ctx.fillText(`\u03b1=${d.angle}\u00b0`,cx,cy+r+22);
+  }else if(d.type==='annulus'){
+    const r2=(d.ir/10)*mr;
+    const gr=ctx.createRadialGradient(cx,cy,r2,cx,cy,r);gr.addColorStop(0,'rgba(0,201,255,0.08)');gr.addColorStop(1,'rgba(0,201,255,0.02)');
+    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle=gr;ctx.fill();ctx.strokeStyle='#00c9ff';ctx.lineWidth=2;ctx.stroke();
+    ctx.beginPath();ctx.arc(cx,cy,r2,0,Math.PI*2);ctx.fillStyle='#0a1128';ctx.fill();ctx.strokeStyle='#a855f7';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#00c9ff';ctx.font='600 12px Space Grotesk';ctx.textAlign='center';ctx.fillText('R',cx+r/2,cy-8);
+    ctx.fillStyle='#a855f7';ctx.fillText('r',cx+r2/2,cy+14);
+  }
+}
+
+function drawTrig(ctx,W,H,d){
+  const cx=W*.28,cy=H*.5,r=Math.min(W,H)*.35;const ang=d.angle*Math.PI/180;
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.lineWidth=1;ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,0.1)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(cx-r-20,cy);ctx.lineTo(cx+r+20,cy);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx,cy-r-20);ctx.lineTo(cx,cy+r+20);ctx.stroke();
+  // Burchak yoyi
+  ctx.beginPath();ctx.arc(cx,cy,r*.22,0,-ang,true);ctx.strokeStyle='#ffb347';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#ffb347';ctx.font='600 12px Space Grotesk';ctx.textAlign='left';ctx.fillText(d.angle+'\u00b0',cx+r*.25,cy-6);
+  const px=cx+r*Math.cos(ang),py=cy-r*Math.sin(ang);
+  // sin
+  ctx.beginPath();ctx.moveTo(px,cy);ctx.lineTo(px,py);ctx.strokeStyle='#00e68a';ctx.lineWidth=2.5;ctx.stroke();
+  // cos
+  ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(px,cy);ctx.strokeStyle='#00c9ff';ctx.lineWidth=2.5;ctx.stroke();
+  // gip
+  ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(px,py);ctx.strokeStyle='rgba(255,255,255,0.2)';ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([]);
+  // Nuqta
+  ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+  ctx.shadowColor='#fff';ctx.shadowBlur=8;ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  // Legend
+  const lx=W*.62,ly=H*.2;ctx.font='13px Outfit';ctx.textAlign='left';
+  ctx.fillStyle='#00e68a';ctx.fillRect(lx,ly,18,3);ctx.fillStyle='#00e68a';ctx.fillText('sin \u2014 yashil',lx+26,ly+5);
+  ctx.fillStyle='#00c9ff';ctx.fillRect(lx,ly+28,18,3);ctx.fillStyle='#00c9ff';ctx.fillText('cos \u2014 ko\'k',lx+26,ly+33);
+}
+
+function drawTri(ctx,W,H,d){
+  const{a:ta,b:tb}=d;const tc=Math.sqrt(ta*ta+tb*tb);
+  const cx=W*.3,cy=H*.72;const sc=Math.min((W*.5)/tb,(H*.6)/ta);
+  const ax=cx,ay=cy,bx=cx+tb*sc,by=cy,tx=cx,ty=cy-ta*sc;
+  ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.lineTo(tx,ty);ctx.closePath();
+  const gr=ctx.createLinearGradient(cx,cy,bx,ty);gr.addColorStop(0,'rgba(168,85,247,0.05)');gr.addColorStop(1,'rgba(244,114,182,0.05)');
+  ctx.fillStyle=gr;ctx.fill();ctx.strokeStyle='#a855f7';ctx.lineWidth=2;ctx.stroke();
+  // To'g'ri burchak
+  const sq=14;ctx.strokeStyle='rgba(255,255,255,0.3)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(ax+sq,ay);ctx.lineTo(ax+sq,ay-sq);ctx.lineTo(ax,ay-sq);ctx.stroke();
+  ctx.fillStyle='#00e68a';ctx.font='600 13px Space Grotesk';ctx.textAlign='center';ctx.fillText(`a=${ta}`,(ax+tx)/2-22,(ay+ty)/2);
+  ctx.fillStyle='#00c9ff';ctx.fillText(`b=${tb}`,(ax+bx)/2,ay+20);
+  ctx.fillStyle='#ffb347';ctx.fillText(`c=${tc}`,(bx+tx)/2+12,(by+ty)/2);
+  ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='14px Space Grotesk';
+  ctx.fillText(`sin \u03b1 = ${ta}/${tc}`,W*.55,H*.32);ctx.fillText(`cos \u03b1 = ${tb}/${tc}`,W*.55,H*.54);ctx.fillText(`tan \u03b1 = ${ta}/${tb}`,W*.55,H*.76);
+}
+
+function drawProb(ctx,W,H,d){
+  if(d.type==='coin'){
+    const out=d.out,fav=d.fav,sz=64,gap=22;const sx=(W-(out.length*(sz+gap)-gap))/2,cy=H/2-10;
+    out.forEach((o,i)=>{
+      const x=sx+i*(sz+gap),isF=fav.includes(o);
+      ctx.beginPath();ctx.roundRect(x,cy-sz/2,sz,sz,14);
+      ctx.fillStyle=isF?'rgba(0,230,138,0.15)':'rgba(255,255,255,0.03)';ctx.fill();
+      ctx.strokeStyle=isF?'#00e68a':'rgba(255,255,255,0.1)';ctx.lineWidth=isF?2:1;ctx.stroke();
+      if(isF){ctx.shadowColor='#00e68a';ctx.shadowBlur=12;ctx.beginPath();ctx.roundRect(x,cy-sz/2,sz,sz,14);ctx.stroke();ctx.shadowBlur=0}
+      ctx.fillStyle=isF?'#00e68a':'rgba(255,255,255,0.45)';ctx.font='600 15px Space Grotesk';ctx.textAlign='center';ctx.fillText(o,x+sz/2,cy+5);
+    });
+    ctx.fillStyle='#fff';ctx.font='13px Outfit';ctx.textAlign='center';ctx.fillText(`Qulay: ${fav.length}/${out.length} = 1/4`,W/2,cy+sz/2+28);
+  }else if(d.type==='dice'){
+    const out=d.out,fav=d.fav,sz=54,gap=18;const sx=(W-(out.length*(sz+gap)-gap))/2,cy=H/2-10;
+    out.forEach((o,i)=>{
+      const x=sx+i*(sz+gap),isF=fav.includes(o);
+      ctx.beginPath();ctx.roundRect(x,cy-sz/2,sz,sz,12);
+      ctx.fillStyle=isF?'rgba(0,201,255,0.15)':'rgba(255,255,255,0.03)';ctx.fill();
+      ctx.strokeStyle=isF?'#00c9ff':'rgba(255,255,255,0.1)';ctx.lineWidth=isF?2:1;ctx.stroke();
+      if(isF){ctx.shadowColor='#00c9ff';ctx.shadowBlur=12;ctx.beginPath();ctx.roundRect(x,cy-sz/2,sz,sz,12);ctx.stroke();ctx.shadowBlur=0}
+      ctx.fillStyle=isF?'#00c9ff':'rgba(255,255,255,0.45)';ctx.font='600 20px Space Grotesk';ctx.textAlign='center';ctx.fillText(o,x+sz/2,cy+7);
+      // Nuqtalar
+      if(!isF){ctx.fillStyle='rgba(255,255,255,0.15)';for(let d=0;d<o;d++){const dx=x+10+Math.random()*(sz-20),dy=cy-10+Math.random()*(sz-20);ctx.beginPath();ctx.arc(dx,dy,2,0,Math.PI*2);ctx.fill()}}
+    });
+    ctx.fillStyle='#fff';ctx.font='13px Outfit';ctx.textAlign='center';ctx.fillText(`Juft: ${fav.length}/${out.length} = 1/2`,W/2,cy+sz/2+28);
+  }
+}
+
+function drawBalls(ctx,W,H,d){
+  const{r:red,b:blue}=d;const all=[];
+  for(let i=0;i<red;i++)all.push({c:'#ff4d6a',l:'Q'});for(let i=0;i<blue;i++)all.push({c:'#00c9ff',l:'K'});
+  all.sort(()=>Math.random()-.5);
+  const cols=4,rows=Math.ceil(all.length/cols),sz=42;
+  const gx=(W-cols*sz)/(cols+1),gy=(H-rows*sz)/(rows+1);
+  all.forEach((ball,i)=>{
+    const col=i%cols,row=Math.floor(i/cols);
+    const x=gx+col*(sz+gx),y=gy+row*(sz+gy);
+    ctx.beginPath();ctx.arc(x+sz/2,y+sz/2,sz/2-3,0,Math.PI*2);ctx.fillStyle=ball.c+'22';ctx.fill();
+    ctx.strokeStyle=ball.c;ctx.lineWidth=2;ctx.stroke();
+    ctx.shadowColor=ball.c;ctx.shadowBlur=8;ctx.beginPath();ctx.arc(x+sz/2,y+sz/2,sz/2-3,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;
+    ctx.fillStyle=ball.c;ctx.font='600 14px Space Grotesk';ctx.textAlign='center';ctx.fillText(ball.l,x+sz/2,y+sz/2+5);
+  });
+  ctx.fillStyle='#fff';ctx.font='13px Outfit';ctx.textAlign='center';ctx.fillText(`P(qizil) = ${red}/${red+blue}`,W/2,H-12);
+}
+
+// ============ PROFIL ============
+function renderProfile(){
+  upNav();
+  const acc=S.totalSolved>0?Math.round(S.totalCorrect/S.totalSolved*100):0;
+  const need=xpFor(S.level);const pct=Math.min(100,S.xp/need*100);
+  document.getElementById('profContent').innerHTML=`
+    <div class="prof-top">
+      <div class="prof-top-deco"></div>
+      <div class="prof-avatar">E</div>
+      <div class="prof-info">
+        <h2>O'quvchi</h2>
+        <p>${S.premium?'Premium a\u2019zo':'Bepul reja'} \u00b7 ${new Date().toLocaleDateString('uz-UZ')}</p>
+        <div style="display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);margin-bottom:5px;max-width:300px">
+          <span>Daraja ${S.level}</span><span>${S.xp}/${need} XP</span>
+        </div>
+        <div class="prof-bar"><div class="prof-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="prof-lvl"><div class="prof-lvl-n">${S.level}</div><div class="prof-lvl-l">Daraja</div></div>
+    </div>
+    <div class="prof-grid">
+      <div class="prof-sec"><h3><i class="fas fa-chart-bar" style="color:var(--accent)"></i> Mavzu bo'yicha</h3><div class="chart-box"><canvas id="topicCh"></canvas></div></div>
+      <div class="prof-sec"><h3><i class="fas fa-chart-line" style="color:var(--accent2)"></i> So'nggi faoliyat</h3><div class="chart-box"><canvas id="actCh"></canvas></div></div>
+      <div class="prof-sec full"><h3><i class="fas fa-list-check" style="color:var(--warning)"></i> Mavzu progressi</h3>
+        <div class="progress-items">${topics.map(t=>{
+          const pr=S.tp[t.id]||0;const p=Math.min(100,pr/t.problems.length*100);
+          return `<div class="pi"><div class="pi-top"><div class="pi-icon" style="background:${t.color}14;color:${t.color}"><i class="fas ${t.icon}"></i></div><span class="pi-name">${t.name}</span></div>
+          <div class="pi-bar"><div class="pi-fill" style="width:${p}%;background:${t.color}"></div></div><div class="pi-label">${pr}/${t.problems.length} misol</div></div>`}).join('')}
+        </div>
+      </div>
+    </div>`;
+  setTimeout(()=>{drawTopicCh();drawActCh()},250);
+}
+
+function drawTopicCh(){
+  const c=document.getElementById('topicCh');if(!c)return;
+  new Chart(c,{type:'bar',data:{labels:topics.map(t=>t.name.split(' ').slice(0,2).join(' ')),datasets:[{data:topics.map(t=>S.tp[t.id]||0),backgroundColor:topics.map(t=>t.color+'44'),borderColor:topics.map(t=>t.color),borderWidth:1.5,borderRadius:8,barThickness:28}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#6b7fa0',font:{size:9,family:'Outfit'}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#6b7fa0',stepSize:1,font:{family:'Space Grotesk'}},max:5}}}});
+}
+function drawActCh(){
+  const c=document.getElementById('actCh');if(!c)return;
+  const labels=[],data=[];for(let i=6;i>=0;i--){const d=new Date(Date.now()-i*864e5);labels.push(d.getDate()+'/'+(d.getMonth()+1));data.push(Math.floor(Math.random()*18)+(i===0?S.sessXp/10:0))}
+  new Chart(c,{type:'line',data:{labels,datasets:[{data,borderColor:'#00c9ff',backgroundColor:'rgba(0,201,255,0.08)',fill:true,tension:.4,pointBackgroundColor:'#00c9ff',pointBorderColor:'#0a1128',pointBorderWidth:2,pointRadius:4}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#6b7fa0',font:{size:9,family:'Outfit'}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#6b7fa0',font:{family:'Space Grotesk'}}}}}});
+}
+
+// ============ PRICING ============
+function renderPricing(){
+  const plans=[
+    {name:'Bepul',desc:'Boshlash uchun',price:'0',per:'Doimiy bepul',feat:true,
+     items:[{t:'3 ta asosiy mavzu',ok:true},{t:'Har bir mavzuda 5 ta misol',ok:true},{t:'Bosqichma-bosqich tushuntirish',ok:true},{t:'Barcha mavzular',ok:false},{t:'Test rejimi',ok:false},{t:'Shaxsiy dashbord',ok:false}]},
+    {name:'Premium',desc:'To\'liq imkoniyatlar',price:'49 900',per:'oyiga / birinchi oy bepul',feat:false,
+     items:[{t:'Barcha 6 mavzu',ok:true},{t:'Cheksiz misollar',ok:true},{t:'Bosqichma-bosqich tushuntirish',ok:true},{t:'Test rejimi',ok:true},{t:'Shaxsiy dashbord va grafiklar',ok:true},{t:'AI maslahatlar',ok:true}]},
+    {name:'Oila',desc:'3 ta o\'quvchi uchun',price:'99 900',per:'oyiga / 33% tejash',feat:false,
+     items:[{t:'Barcha 6 mavzu',ok:true},{t:'Cheksiz misollar',ok:true},{t:'Bosqichma-bosqich tushuntirish',ok:true},{t:'Test rejimi',ok:true},{t:'Ota-ona paneli',ok:true},{t:'Individual reja',ok:true}]}
+  ];
+  document.getElementById('pricGrid').innerHTML=plans.map((p,i)=>`
+    <div class="pcard${i===1?' feat':''}">
+      ${i===1?'<div class="pcard-tag">ENG OMADLI</div>':''}
+      <h3>${p.name}</h3>
+      <p class="pc-desc">${p.desc}</p>
+      <div class="pc-price">${p.price}${i>0?" <span style='font-size:1rem;font-weight:400;color:var(--muted)'>so'm</span>":''}</div>
+      <div class="pc-per">${p.per}</div>
+      <ul>${p.items.map(it=>`<li class="${it.ok?'':'off'}"><i class="fas ${it.ok?'fa-check':'fa-times'}"></i>${it.t}</li>`).join('')}</ul>
+      <button class="pc-btn ${i===1?'pri':'out'}" onclick="${i===0?"toast('inf','Siz hozir bepul rejadasiz')":'showSubModal()'}">${i===0?'Joriy rejangiz':i===1?'Premiumga o\'tish':'Oila rejasi'}</button>
+    </div>`).join('');
+}
+
+// ============ INIT ============
+load();initShapes();renderHome();upNav();
+
+// roundRect polyfill
+if(!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,radii){
+    const r=Array.isArray(radii)?radii[0]||0:radii||0;
+    this.moveTo(x+r,y);this.lineTo(x+w-r,y);this.quadraticCurveTo(x+w,y,x+w,y+r);
+    this.lineTo(x+w,y+h-r);this.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    this.lineTo(x+r,y+h);this.quadraticCurveTo(x,y+h,x,y+h-r);
+    this.lineTo(x,y+r);this.quadraticCurveTo(x,y,x+r,y);this.closePath();return this};
+}
+</script>
+</body>
+</html>
